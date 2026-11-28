@@ -89,18 +89,18 @@ Load: about 205 req/s for 30 s, with 0 dropped iterations in every step, so the 
    They used up the primary's 2 cores, so even GET by id, a 0.03 ms PK lookup, waited in the CPU queue (p99 70 ms).
    With indexes each query reads a few pages, and the latency of the other queries recovers as well.
 2. **Keyset (s1 → s2): list p99 16.6 → 12.5 ms.** 10% of sessions scroll 10–40 pages. With OFFSET, page N costs O(N·20) rows. With keyset every page costs the same (Q4 against Q5: 22 ms against 0.09 ms at page 500).
-   At 20M rows and with power users it is the difference between a constant cost and one that grows linearly. The API contract (`cursor`, `next_cursor`) did not change.
+   At 20M rows and with power users it is the difference between a constant cost and one that grows linearly. The API contract (`cursor` → `nextCursor`) did not change.
 3. **Partitioning (s2 → s3): latency got worse (list p99 12.5 → 36.5 ms, GET p99 4.6 → 8.3 ms). That is an honest cost, kept on purpose.**
    Queries without the partition key in WHERE (GET by id, list by owner) probe 29 partition indexes: Append / Merge Append.
    We keep it because the gain is operational, not latency: retention 1.6 s / 232 MB WAL against 25 ms; VACUUM on 1/29 of the data; old partitions are frozen once.
    A full table rewrite (any `ALTER` on 525M rows) becomes impossible otherwise.
    Next fix (not done here): put a time bucket into the id (e.g. 2 chars = month), so GET by id gets `created_at` bounds and prunes to 1 partition.
 4. **Read replica (s3 → s4): primary CPU 12.7% → 4.6%; reads moved to the replica (11.3%). Upload p99 42.7 → 18.1 ms, because writes no longer compete with reads.**
-   At this load read latency did not improve (list p99 52 ms, a single 59 ms outlier run). The replica adds capacity, not speed. Reads can now scale by adding replicas (SIS #1: 2,000 RPS reads).
+   At this load read latency did not improve (list p99 52 ms, max 59 ms). The replica adds capacity, not speed. Reads can now scale by adding replicas (SIS #1: 2,000 RPS reads).
    Replication lag during the runs was about 0.1 ms (`pg_stat_replication.replay_lag`). Read-your-writes: `GET /images/{id}` that misses on the replica is retried once on the primary (`ImageService#get`), so a just-uploaded image never returns 404.
 5. **Connection pooling.** HikariCP, 20 connections per pool, fixed size (`min-idle = max`), `connectionTimeout = 3 s`. Pool exhaustion gives a 503 (fail fast), not a hanging request.
    Sizing: about 2 × cores of the DB host = 4–8 active connections give full CPU. 20 per instance × 3 instances (SIS #1) = 60 < `max_connections` 200.
-   With more instances (HPA in SIS #4) PgBouncer in transaction mode (in `docker-compose.yml`, step `s4-pgbouncer`) caps server connections at `DEFAULT_POOL_SIZE=20`, whatever the number of pods.
+   With more instances (HPA in SIS #4) PgBouncer in transaction mode (in `docker-compose.yml`, step `s4-pgbouncer`) caps server connections at `DEFAULT_POOL_SIZE=20`, whatever the number of pods (configured, not benchmarked in this SIS).
 
 ## 3. Schema decisions
 
