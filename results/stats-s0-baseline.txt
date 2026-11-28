@@ -1,0 +1,6 @@
+NAME                       CPU %     MEM USAGE / LIMIT
+blissful_newton            17.86%    77.28MiB / 3.826GiB
+sis3-app-1                 51.75%    309.7MiB / 768MiB
+sis3-db-replica-1          0.10%     305.4MiB / 1GiB
+sis3-db-primary-1          72.46%    448.3MiB / 1GiB
+sapa-platform-postgres-1   0.81%     132.2MiB / 3.826GiB

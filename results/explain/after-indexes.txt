@@ -1,0 +1,94 @@
+=== Q1 GET /images/{id}
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Index Scan using images_pkey on images (actual time=0.010..0.011 rows=1 loops=1)
+   Index Cond: ((id)::text = '01Mrmi47'::text)
+   Filter: (status = 'READY'::text)
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=23
+ Planning Time: 0.081 ms
+ Execution Time: 0.016 ms
+(8 rows)
+
+=== Q2 list, typical owner (5000), first page
+                                                  QUERY PLAN                                                   
+---------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.243..0.561 rows=21 loops=1)
+   Buffers: shared hit=3 read=21
+   I/O Timings: shared read=0.487
+   ->  Index Scan Backward using images_owner_created_idx on images (actual time=0.243..0.558 rows=21 loops=1)
+         Index Cond: (owner_id = 5000)
+         Buffers: shared hit=3 read=21
+         I/O Timings: shared read=0.487
+ Planning Time: 0.052 ms
+ Execution Time: 0.568 ms
+(9 rows)
+
+=== Q3 list, power user (1), first page
+                                                  QUERY PLAN                                                   
+---------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.019..0.321 rows=21 loops=1)
+   Buffers: shared hit=3 read=21
+   I/O Timings: shared read=0.243
+   ->  Index Scan Backward using images_owner_created_idx on images (actual time=0.018..0.318 rows=21 loops=1)
+         Index Cond: (owner_id = 1)
+         Buffers: shared hit=3 read=21
+         I/O Timings: shared read=0.243
+ Planning Time: 0.032 ms
+ Execution Time: 0.329 ms
+(9 rows)
+
+=== Q4 list, power user (1), page 500 via OFFSET 10000
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=202.117..204.642 rows=21 loops=1)
+   Buffers: shared hit=2132 read=8012
+   I/O Timings: shared read=183.519
+   ->  Index Scan Backward using images_owner_created_idx on images (actual time=0.005..203.993 rows=10021 loops=1)
+         Index Cond: (owner_id = 1)
+         Buffers: shared hit=2132 read=8012
+         I/O Timings: shared read=183.519
+ Planning Time: 0.030 ms
+ Execution Time: 204.662 ms
+(9 rows)
+
+=== Q5 list, power user (1), page 500 via keyset cursor
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.022..0.041 rows=21 loops=1)
+   Buffers: shared hit=24
+   ->  Index Scan Backward using images_owner_created_idx on images (actual time=0.021..0.038 rows=21 loops=1)
+         Index Cond: ((owner_id = 1) AND (ROW(created_at, (id)::text) < ROW('2025-11-06 21:17:50.650565+00'::timestamp with time zone, 'ryhe6pAK'::text)))
+         Buffers: shared hit=24
+ Planning Time: 0.153 ms
+ Execution Time: 0.094 ms
+(7 rows)
+
+=== Q6 idempotency lookup by upload_key
+                                        QUERY PLAN                                         
+-------------------------------------------------------------------------------------------
+ Index Scan using images_upload_key_uq on images (actual time=0.338..0.338 rows=1 loops=1)
+   Index Cond: (upload_key = 'a15f6541-d28e-469b-8c70-a2f4ba8c1ddc'::uuid)
+   Buffers: shared hit=1 read=3
+   I/O Timings: shared read=0.328
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.023 ms
+ Execution Time: 0.342 ms
+(8 rows)
+
+=== Q7 cleanup job: abandoned PENDING uploads
+                                                QUERY PLAN                                                 
+-----------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.202..11.914 rows=1000 loops=1)
+   Buffers: shared hit=316 read=688
+   I/O Timings: shared read=10.217
+   ->  Index Scan using images_pending_created_idx on images (actual time=0.202..11.823 rows=1000 loops=1)
+         Index Cond: (created_at < (now() - '01:00:00'::interval))
+         Buffers: shared hit=316 read=688
+         I/O Timings: shared read=10.217
+ Planning Time: 0.047 ms
+ Execution Time: 11.982 ms
+(9 rows)
+

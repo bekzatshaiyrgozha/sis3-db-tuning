@@ -1,0 +1,167 @@
+=== Q1 GET /images/{id}
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Index Scan using images_pkey on images (actual time=0.016..0.016 rows=1 loops=1)
+   Index Cond: ((id)::text = '01Mrmi47'::text)
+   Filter: (status = 'READY'::text)
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=20
+ Planning Time: 0.121 ms
+ Execution Time: 0.028 ms
+(8 rows)
+
+=== Q2 list, typical owner (5000), first page
+                                        QUERY PLAN                                         
+-------------------------------------------------------------------------------------------
+ Limit (actual time=53.615..54.912 rows=21 loops=1)
+   Buffers: shared hit=1458 read=31419
+   I/O Timings: shared read=33.027
+   ->  Gather Merge (actual time=53.614..54.909 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1458 read=31419
+         I/O Timings: shared read=33.027
+         ->  Sort (actual time=52.099..52.100 rows=16 loops=3)
+               Sort Key: created_at DESC, id DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               Buffers: shared hit=1458 read=31419
+               I/O Timings: shared read=33.027
+               Worker 0:  Sort Method: quicksort  Memory: 30kB
+               Worker 1:  Sort Method: quicksort  Memory: 30kB
+               ->  Parallel Seq Scan on images (actual time=0.999..52.029 rows=43 loops=3)
+                     Filter: ((owner_id = 5000) AND (status = 'READY'::text))
+                     Rows Removed by Filter: 666623
+                     Buffers: shared hit=1368 read=31419
+                     I/O Timings: shared read=33.027
+ Planning Time: 0.028 ms
+ Execution Time: 54.923 ms
+(22 rows)
+
+=== Q3 list, power user (1), first page
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Limit (actual time=80.730..81.868 rows=21 loops=1)
+   Buffers: shared hit=1554 read=31323
+   I/O Timings: shared read=33.656
+   ->  Gather Merge (actual time=80.729..81.865 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1554 read=31323
+         I/O Timings: shared read=33.656
+         ->  Sort (actual time=79.384..79.385 rows=16 loops=3)
+               Sort Key: created_at DESC, id DESC
+               Sort Method: top-N heapsort  Memory: 30kB
+               Buffers: shared hit=1554 read=31323
+               I/O Timings: shared read=33.656
+               Worker 0:  Sort Method: top-N heapsort  Memory: 30kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 29kB
+               ->  Parallel Seq Scan on images (actual time=0.044..78.178 rows=6340 loops=3)
+                     Filter: ((owner_id = 1) AND (status = 'READY'::text))
+                     Rows Removed by Filter: 660327
+                     Buffers: shared hit=1464 read=31323
+                     I/O Timings: shared read=33.656
+ Planning Time: 0.059 ms
+ Execution Time: 81.883 ms
+(22 rows)
+
+=== Q4 list, power user (1), page 500 via OFFSET 10000
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Limit (actual time=100.628..102.215 rows=21 loops=1)
+   Buffers: shared hit=1650 read=31227
+   I/O Timings: shared read=69.997
+   ->  Gather Merge (actual time=98.798..101.922 rows=10021 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1650 read=31227
+         I/O Timings: shared read=69.997
+         ->  Sort (actual time=96.496..96.794 rows=3681 loops=3)
+               Sort Key: created_at DESC, id DESC
+               Sort Method: quicksort  Memory: 1053kB
+               Buffers: shared hit=1650 read=31227
+               I/O Timings: shared read=69.997
+               Worker 0:  Sort Method: quicksort  Memory: 1063kB
+               Worker 1:  Sort Method: quicksort  Memory: 988kB
+               ->  Parallel Seq Scan on images (actual time=0.036..94.125 rows=6340 loops=3)
+                     Filter: ((owner_id = 1) AND (status = 'READY'::text))
+                     Rows Removed by Filter: 660327
+                     Buffers: shared hit=1560 read=31227
+                     I/O Timings: shared read=69.997
+ Planning Time: 0.056 ms
+ Execution Time: 102.248 ms
+(22 rows)
+
+=== Q5 list, power user (1), page 500 via keyset cursor
+                                                                                           QUERY PLAN                                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=82.283..83.407 rows=21 loops=1)
+   Buffers: shared hit=1688 read=31131
+   I/O Timings: shared read=82.791
+   ->  Gather Merge (actual time=82.282..83.405 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1688 read=31131
+         I/O Timings: shared read=82.791
+         ->  Sort (actual time=80.272..80.273 rows=17 loops=3)
+               Sort Key: created_at DESC, id DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               Buffers: shared hit=1688 read=31131
+               I/O Timings: shared read=82.791
+               Worker 0:  Sort Method: top-N heapsort  Memory: 29kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 30kB
+               ->  Parallel Seq Scan on images (actual time=0.056..79.665 rows=3006 loops=3)
+                     Filter: ((owner_id = 1) AND (status = 'READY'::text) AND (ROW(created_at, (id)::text) < ROW('2025-11-06 21:17:50.650565+00'::timestamp with time zone, 'ryhe6pAK'::text)))
+                     Rows Removed by Filter: 663660
+                     Buffers: shared hit=1656 read=31131
+                     I/O Timings: shared read=82.791
+ Planning Time: 0.056 ms
+ Execution Time: 83.431 ms
+(22 rows)
+
+=== Q6 idempotency lookup by upload_key
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Gather (actual time=83.587..84.612 rows=1 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=1752 read=31035
+   I/O Timings: shared read=110.900
+   ->  Parallel Seq Scan on images (actual time=81.353..82.018 rows=0 loops=3)
+         Filter: (upload_key = 'a15f6541-d28e-469b-8c70-a2f4ba8c1ddc'::uuid)
+         Rows Removed by Filter: 666666
+         Buffers: shared hit=1752 read=31035
+         I/O Timings: shared read=110.900
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.045 ms
+ Execution Time: 84.629 ms
+(14 rows)
+
+=== Q7 cleanup job: abandoned PENDING uploads
+                                                 QUERY PLAN                                                 
+------------------------------------------------------------------------------------------------------------
+ Limit (actual time=92.345..93.681 rows=1000 loops=1)
+   Buffers: shared hit=1922 read=30939
+   I/O Timings: shared read=33.399
+   ->  Gather Merge (actual time=92.344..93.598 rows=1000 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1922 read=30939
+         I/O Timings: shared read=33.399
+         ->  Sort (actual time=90.063..90.117 rows=789 loops=3)
+               Sort Key: created_at
+               Sort Method: top-N heapsort  Memory: 167kB
+               Buffers: shared hit=1922 read=30939
+               I/O Timings: shared read=33.399
+               Worker 0:  Sort Method: top-N heapsort  Memory: 167kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 166kB
+               ->  Parallel Seq Scan on images (actual time=0.049..89.112 rows=3370 loops=3)
+                     Filter: ((status = 'PENDING'::text) AND (created_at < (now() - '01:00:00'::interval)))
+                     Rows Removed by Filter: 663297
+                     Buffers: shared hit=1848 read=30939
+                     I/O Timings: shared read=33.399
+ Planning Time: 0.072 ms
+ Execution Time: 93.731 ms
+(22 rows)
+

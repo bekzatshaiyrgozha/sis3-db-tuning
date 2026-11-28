@@ -1,0 +1,13 @@
+Time: 1340.649 ms (00:01.341)
+Time: 777.259 ms
+Time: 226.247 ms
+Time: 375.088 ms
+           index            |  size  
+----------------------------+--------
+ images_owner_created_idx   | 90 MB
+ images_pending_created_idx | 240 kB
+ images_pkey                | 77 MB
+ images_upload_key_uq       | 60 MB
+(4 rows)
+
+Time: 10.125 ms

@@ -1,0 +1,30 @@
+Time: 10.833 ms
+ rows_in_oldest_month 
+----------------------
+                84879
+(1 row)
+
+Time: 99.827 ms
+=== plain table: DELETE one month
+Time: 0.231 ms
+Time: 0.038 ms
+Time: 1575.796 ms (00:01.576)
+ wal_written_by_delete 
+-----------------------
+ 232 MB
+(1 row)
+
+Time: 1.708 ms
+Time: 0.963 ms
+=== partitioned: DETACH + DROP one partition
+Time: 0.371 ms
+Time: 0.222 ms
+Time: 25.074 ms
+Time: 6.957 ms
+ wal_written_by_drop 
+---------------------
+ 7152 kB
+(1 row)
+
+Time: 0.198 ms
+Time: 0.177 ms

@@ -1,0 +1,6 @@
+NAME                       CPU %     MEM USAGE / LIMIT
+dazzling_feynman           7.85%     74.93MiB / 3.826GiB
+sis3-app-1                 39.35%    310.9MiB / 768MiB
+sis3-db-replica-1          0.37%     315.4MiB / 1GiB
+sis3-db-primary-1          8.14%     578.9MiB / 1GiB
+sapa-platform-postgres-1   0.00%     132.2MiB / 3.826GiB

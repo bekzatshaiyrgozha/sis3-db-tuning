@@ -1,0 +1,108 @@
+name: sis3
+
+
+# Each component gets its own CPU/memory budget so that a laptop behaves like separate hosts:
+# without limits the "replica" would just share the primary's cores and could not show any gain.
+x-pg-common: &pg-common
+  image: postgres:16
+  environment:
+    POSTGRES_USER: app
+    POSTGRES_PASSWORD: app
+    POSTGRES_DB: images
+  # Same server settings for every benchmark step - only schema / queries / topology change.
+  command: >
+    postgres
+    -c shared_buffers=256MB
+    -c effective_cache_size=768MB
+    -c work_mem=8MB
+    -c maintenance_work_mem=256MB
+    -c random_page_cost=1.1
+    -c max_connections=200
+    -c wal_level=replica
+    -c max_wal_senders=5
+    -c hot_standby=on
+    -c track_io_timing=on
+    -c shared_preload_libraries=pg_stat_statements
+  cpus: 2
+  mem_limit: 1g
+  shm_size: 256m
+
+services:
+  db-primary:
+    <<: *pg-common
+    ports: ["15432:5432"]
+    volumes:
+      - pg-primary:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./db/sql:/sql:ro
+      - ./results:/results
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d images"]
+      interval: 2s
+      retries: 30
+
+  # Async streaming replica, cloned from the primary with pg_basebackup on first start.
+  db-replica:
+    <<: *pg-common
+    user: postgres
+    ports: ["15433:5432"]
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          until pg_basebackup -h db-primary -U replicator -D "$$PGDATA" -R -X stream; do
+            echo "waiting for primary..."; rm -rf "$$PGDATA"/*; sleep 2;
+          done
+          chmod 0700 "$$PGDATA"
+        fi
+        exec postgres -c shared_buffers=256MB -c effective_cache_size=768MB -c work_mem=8MB \
+          -c random_page_cost=1.1 -c max_connections=200 -c hot_standby=on \
+          -c hot_standby_feedback=on -c track_io_timing=on \
+          -c shared_preload_libraries=pg_stat_statements
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      PGPASSWORD: replpass
+    volumes:
+      - pg-replica:/var/lib/postgresql/data
+    depends_on:
+      db-primary:
+        condition: service_healthy
+
+  # Transaction-mode pooler in front of the primary (used in the pooling experiment).
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    environment:
+      DB_HOST: db-primary
+      DB_USER: app
+      DB_PASSWORD: app
+      DB_NAME: images
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 1000
+      DEFAULT_POOL_SIZE: 20
+      MAX_PREPARED_STATEMENTS: 200
+    cpus: 1
+    depends_on:
+      db-primary:
+        condition: service_healthy
+
+  app:
+    build: ./app
+    ports: ["8080:8080"]
+    environment:
+      APP_SCHEMA: ${APP_SCHEMA:-plain}
+      APP_PAGINATION: ${APP_PAGINATION:-offset}
+      APP_READ_REPLICA: ${APP_READ_REPLICA:-false}
+      PRIMARY_URL: ${PRIMARY_URL:-jdbc:postgresql://db-primary:5432/images}
+      REPLICA_URL: jdbc:postgresql://db-replica:5432/images
+      PRIMARY_POOL: ${PRIMARY_POOL:-20}
+      REPLICA_POOL: ${REPLICA_POOL:-20}
+    cpus: 2
+    mem_limit: 768m
+    depends_on:
+      db-primary:
+        condition: service_healthy
+
+volumes:
+  pg-primary:
+  pg-replica:

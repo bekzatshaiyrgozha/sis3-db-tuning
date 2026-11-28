@@ -1,0 +1,6 @@
+NAME                       CPU %     MEM USAGE / LIMIT
+naughty_kalam              7.43%     88.48MiB / 3.826GiB
+sis3-app-1                 62.86%    333.8MiB / 768MiB
+sis3-db-replica-1          0.38%     314.9MiB / 1GiB
+sis3-db-primary-1          12.65%    639.6MiB / 1GiB
+sapa-platform-postgres-1   0.00%     132.3MiB / 3.826GiB

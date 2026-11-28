@@ -1,0 +1,6 @@
+NAME                       CPU %     MEM USAGE / LIMIT
+thirsty_goldberg           10.14%    77.16MiB / 3.826GiB
+sis3-app-1                 62.18%    258.4MiB / 768MiB
+sis3-db-replica-1          1.52%     316.2MiB / 1GiB
+sis3-db-primary-1          10.15%    586.9MiB / 1GiB
+sapa-platform-postgres-1   0.00%     132.2MiB / 3.826GiB

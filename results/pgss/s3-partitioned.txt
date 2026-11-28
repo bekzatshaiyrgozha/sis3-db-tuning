@@ -1,0 +1,16 @@
+## primary
+ calls | mean_ms | total_ms | rows |                                                     query                                                      
+-------+---------+----------+------+----------------------------------------------------------------------------------------------------------------
+  6006 |   0.626 |     3759 | 6006 | SELECT id, owner_id, s3_key, content_type, size_bytes, width, height, created_at FROM images_p WHERE id = $1 A
+    30 |  15.659 |      470 |  630 | SELECT id, owner_id, s3_key, content_type, size_bytes, width, height, created_at FROM images_p WHERE owner_id 
+    54 |   3.481 |      188 | 1134 | SELECT id, owner_id, s3_key, content_type, size_bytes, width, height, created_at FROM images_p WHERE owner_id 
+    91 |   0.836 |       76 |   86 | INSERT INTO image_uploads (upload_key, image_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+    86 |   0.426 |       37 |   86 | INSERT INTO images_p (id, owner_id, s3_key, content_type, size_bytes, width, height, status, upload_key, creat
+     5 |   0.010 |        0 |    5 | SELECT image_id FROM image_uploads WHERE upload_key = $1
+(6 rows)
+
+## replica
+ calls | mean_ms | total_ms | rows | query 
+-------+---------+----------+------+-------
+(0 rows)
+

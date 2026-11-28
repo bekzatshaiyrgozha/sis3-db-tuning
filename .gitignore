@@ -1,0 +1,5 @@
+app/target/
+.idea/
+*.iml
+.DS_Store
+results/k6/warmup.json

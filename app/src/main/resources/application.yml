@@ -1,0 +1,29 @@
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 200
+
+app:
+  schema: ${APP_SCHEMA:plain}            # plain | partitioned
+  pagination: ${APP_PAGINATION:offset}   # offset | keyset
+  read-replica: ${APP_READ_REPLICA:false}
+  db:
+    primary:
+      url: ${PRIMARY_URL:jdbc:postgresql://localhost:5432/images}
+      username: ${DB_USER:app}
+      password: ${DB_PASSWORD:app}
+      max-pool-size: ${PRIMARY_POOL:20}
+      min-idle: ${PRIMARY_POOL:20}
+    replica:
+      url: ${REPLICA_URL:jdbc:postgresql://localhost:5433/images}
+      username: ${DB_USER:app}
+      password: ${DB_PASSWORD:app}
+      max-pool-size: ${REPLICA_POOL:20}
+      min-idle: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics

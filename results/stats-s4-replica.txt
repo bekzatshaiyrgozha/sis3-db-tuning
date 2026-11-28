@@ -1,0 +1,6 @@
+NAME                       CPU %     MEM USAGE / LIMIT
+modest_sammet              10.67%    87.26MiB / 3.826GiB
+sis3-app-1                 50.43%    336.8MiB / 768MiB
+sis3-db-replica-1          11.29%    367.5MiB / 1GiB
+sis3-db-primary-1          4.63%     574.3MiB / 1GiB
+sapa-platform-postgres-1   0.00%     132.2MiB / 3.826GiB
